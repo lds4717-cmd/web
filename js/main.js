@@ -1,11 +1,20 @@
 const GITHUB_USERNAME = "lds4717-cmd";
 
-// 1. 다크 모드 상태 관리 및 localStorage 연동
+// 중앙 집중식 애플리케이션 상태(STATE) 객체
+const STATE = {
+  theme: localStorage.getItem("theme") || "light",
+  isMenuOpen: false,
+  repos: [],
+  isLoading: false,
+  error: null,
+};
+
+// 1. 다크 모드 상태 관리 및 렌더링
 const themeToggleBtn = document.querySelector("#theme-toggle");
 const rootElement = document.documentElement;
 
-const applyTheme = (theme) => {
-  if (theme === "dark") {
+const renderTheme = () => {
+  if (STATE.theme === "dark") {
     rootElement.setAttribute("data-theme", "dark");
     themeToggleBtn.textContent = "☀️";
   } else {
@@ -14,28 +23,36 @@ const applyTheme = (theme) => {
   }
 };
 
-const savedTheme = localStorage.getItem("theme") || "light";
-applyTheme(savedTheme);
+const setTheme = (nextTheme) => {
+  STATE.theme = nextTheme;
+  localStorage.setItem("theme", STATE.theme);
+  renderTheme();
+};
+
+renderTheme();
 
 themeToggleBtn.addEventListener("click", () => {
-  const isDark = rootElement.getAttribute("data-theme") === "dark";
-  const nextTheme = isDark ? "light" : "dark";
-  localStorage.setItem("theme", nextTheme);
-  applyTheme(nextTheme);
+  setTheme(STATE.theme === "dark" ? "light" : "dark");
 });
 
-// 2. 모바일 햄버거 메뉴 토글
+// 2. 모바일 햄버거 메뉴 상태 및 토글
 const navToggleBtn = document.querySelector("#nav-toggle");
 const navMenu = document.querySelector("#nav-menu");
 const navLinks = document.querySelectorAll(".nav__link");
 
+const renderMenu = () => {
+  navMenu.classList.toggle("active", STATE.isMenuOpen);
+};
+
 navToggleBtn.addEventListener("click", () => {
-  navMenu.classList.toggle("active");
+  STATE.isMenuOpen = !STATE.isMenuOpen;
+  renderMenu();
 });
 
 navLinks.forEach((link) => {
   link.addEventListener("click", () => {
-    navMenu.classList.remove("active");
+    STATE.isMenuOpen = false;
+    renderMenu();
   });
 });
 
@@ -44,17 +61,8 @@ const header = document.querySelector("#header");
 const scrollTopBtn = document.querySelector("#scroll-top");
 
 window.addEventListener("scroll", () => {
-  if (window.scrollY >= 60) {
-    header.classList.add("scrolled");
-  } else {
-    header.classList.remove("scrolled");
-  }
-
-  if (window.scrollY >= 300) {
-    scrollTopBtn.classList.add("visible");
-  } else {
-    scrollTopBtn.classList.remove("visible");
-  }
+  header.classList.toggle("scrolled", window.scrollY >= 60);
+  scrollTopBtn.classList.toggle("visible", window.scrollY >= 300);
 });
 
 scrollTopBtn.addEventListener("click", () => {
@@ -76,57 +84,77 @@ const observer = new IntersectionObserver(
 
 fadeElements.forEach((el) => observer.observe(el));
 
-// 5. GitHub API 연동 (로딩 / 성공 / 에러 / 빈 상태 UI)
+// 5. GitHub API 연동 (filter 선별 + map 렌더링 + STATE 기반 UI 업데이트)
 const projectsStatus = document.querySelector("#projects-status");
 const projectsGrid = document.querySelector("#projects-grid");
 
+const renderProjects = () => {
+  if (STATE.isLoading) {
+    projectsStatus.innerHTML = `<p>프로젝트를 불러오는 중...</p>`;
+    projectsGrid.innerHTML = "";
+    return;
+  }
+
+  if (STATE.error) {
+    projectsStatus.innerHTML = `
+      <p>프로젝트를 불러올 수 없습니다. (${STATE.error})</p>
+      <button type="button" id="retry-btn" class="btn btn--outline">다시 시도</button>
+    `;
+    projectsGrid.innerHTML = "";
+    document.querySelector("#retry-btn").addEventListener("click", fetchGitHubRepos);
+    return;
+  }
+
+  // filter: 포크(fork)되지 않은 원본 저장소만 선별
+  const filteredRepos = STATE.repos.filter((repo) => !repo.fork);
+
+  if (filteredRepos.length === 0) {
+    projectsStatus.innerHTML = `<p>표시할 프로젝트가 없습니다.</p>`;
+    projectsGrid.innerHTML = "";
+    return;
+  }
+
+  projectsStatus.innerHTML = "";
+  // map: 선별된 저장소 배열을 HTML 카드 문자열로 변환
+  projectsGrid.innerHTML = filteredRepos
+    .map(({ name, description, stargazers_count, language, html_url }) => {
+      return `
+        <article class="project-card">
+          <h3>${name}</h3>
+          <p class="project-card__desc">${description || "설명이 등록되지 않은 저장소입니다."}</p>
+          <div class="project-card__meta">
+            <span>${language || "Code"}</span>
+            <span>⭐ ${stargazers_count}</span>
+          </div>
+          <a href="${html_url}" target="_blank" rel="noopener noreferrer" class="project-card__link">
+            GitHub 보기 →
+          </a>
+        </article>
+      `;
+    })
+    .join("");
+};
+
 const fetchGitHubRepos = async () => {
-  projectsStatus.innerHTML = `<p>프로젝트를 불러오는 중...</p>`;
-  projectsGrid.innerHTML = "";
+  STATE.isLoading = true;
+  STATE.error = null;
+  renderProjects();
 
   try {
     const response = await fetch(
-      `https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=6`
+      `https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=10`
     );
 
     if (!response.ok) {
       throw new Error(`HTTP 오류: ${response.status}`);
     }
 
-    const repos = await response.json();
-
-    if (repos.length === 0) {
-      projectsStatus.innerHTML = `<p>표시할 프로젝트가 없습니다.</p>`;
-      return;
-    }
-
-    projectsStatus.innerHTML = "";
-    const cardsHTML = repos
-      .map(({ name, description, stargazers_count, language, html_url }) => {
-        return `
-          <article class="project-card">
-            <h3>${name}</h3>
-            <p class="project-card__desc">${description || "설명이 등록되지 않은 저장소입니다."}</p>
-            <div class="project-card__meta">
-              <span>${language || "Code"}</span>
-              <span>⭐ ${stargazers_count}</span>
-            </div>
-            <a href="${html_url}" target="_blank" rel="noopener noreferrer" class="project-card__link">
-              GitHub 보기 →
-            </a>
-          </article>
-        `;
-      })
-      .join("");
-
-    projectsGrid.innerHTML = cardsHTML;
+    STATE.repos = await response.json();
   } catch (error) {
-    projectsStatus.innerHTML = `
-      <p>프로젝트를 불러올 수 없습니다. (${error.message})</p>
-      <button type="button" id="retry-btn" class="btn btn--outline">다시 시도</button>
-    `;
-    const retryBtn = document.querySelector("#retry-btn");
-    retryBtn.addEventListener("click", fetchGitHubRepos);
+    STATE.error = error.message;
+  } finally {
+    STATE.isLoading = false;
+    renderProjects();
   }
 };
 
