@@ -1,4 +1,5 @@
 :root {
+  /* Color Variables */
   --bg-color: #ffffff;
   --surface-color: #f8fafc;
   --text-color: #0f172a;
@@ -9,6 +10,15 @@
   --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
   --header-bg: rgba(255, 255, 255, 0.85);
   --header-scrolled: #ffffff;
+
+  /* Typography Variables */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-size-base: 1rem;
+  --font-size-title: 1.75rem;
+  --font-size-hero: 2.25rem;
+  --line-height-base: 1.6;
+
+  /* Spacing Variables */
   --spacing-md: 1rem;
   --spacing-lg: 2rem;
 }
@@ -37,10 +47,11 @@ html {
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
   background-color: var(--bg-color);
   color: var(--text-color);
-  line-height: 1.6;
   transition: background-color 0.3s, color 0.3s;
 }
 
@@ -55,7 +66,7 @@ body {
 }
 
 .section__title {
-  font-size: 1.75rem;
+  font-size: var(--font-size-title);
   margin-bottom: var(--spacing-lg);
   text-align: center;
 }
@@ -136,7 +147,7 @@ body {
   padding: 0.4rem 0.65rem;
   border-radius: 6px;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: var(--font-size-base);
 }
 
 /* Hero */
@@ -148,7 +159,7 @@ body {
 }
 
 .hero__title {
-  font-size: 2.25rem;
+  font-size: var(--font-size-hero);
   margin: 0.5rem 0 1rem;
 }
 
@@ -281,7 +292,7 @@ body {
   border-radius: 8px;
   background-color: var(--surface-color);
   color: var(--text-color);
-  font-family: inherit;
+  font-family: var(--font-sans);
 }
 
 .error-msg {
