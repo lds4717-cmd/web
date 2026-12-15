@@ -35,10 +35,9 @@ themeToggleBtn.addEventListener("click", () => {
   setTheme(STATE.theme === "dark" ? "light" : "dark");
 });
 
-// 2. 모바일 햄버거 메뉴 상태 및 토글
+// 2. 모바일 햄버거 메뉴 상태 및 이벤트 위임(Event Delegation)
 const navToggleBtn = document.querySelector("#nav-toggle");
 const navMenu = document.querySelector("#nav-menu");
-const navLinks = document.querySelectorAll(".nav__link");
 
 const renderMenu = () => {
   navMenu.classList.toggle("active", STATE.isMenuOpen);
@@ -49,11 +48,12 @@ navToggleBtn.addEventListener("click", () => {
   renderMenu();
 });
 
-navLinks.forEach((link) => {
-  link.addEventListener("click", () => {
+// 상위 부모 요소(#nav-menu)에 이벤트를 위임하여 하위 .nav__link 클릭 일괄 처리
+navMenu.addEventListener("click", (event) => {
+  if (event.target.closest(".nav__link")) {
     STATE.isMenuOpen = false;
     renderMenu();
-  });
+  }
 });
 
 // 3. 스크롤 이벤트 (60px 네비게이션 스타일 변경 / 300px Scroll Top 버튼)
@@ -84,9 +84,16 @@ const observer = new IntersectionObserver(
 
 fadeElements.forEach((el) => observer.observe(el));
 
-// 5. GitHub API 연동 (filter 선별 + map 렌더링 + STATE 기반 UI 업데이트)
+// 5. GitHub API 연동 (이벤트 위임 + filter 선별 + map 렌더링 + STATE 기반 UI 업데이트)
 const projectsStatus = document.querySelector("#projects-status");
 const projectsGrid = document.querySelector("#projects-grid");
+
+// 상위 컨테이너(#projects-status)에 이벤트를 위임하여 동적 생성되는 #retry-btn 클릭 처리
+projectsStatus.addEventListener("click", (event) => {
+  if (event.target.closest("#retry-btn")) {
+    fetchGitHubRepos();
+  }
+});
 
 const renderProjects = () => {
   if (STATE.isLoading) {
@@ -101,7 +108,6 @@ const renderProjects = () => {
       <button type="button" id="retry-btn" class="btn btn--outline">다시 시도</button>
     `;
     projectsGrid.innerHTML = "";
-    document.querySelector("#retry-btn").addEventListener("click", fetchGitHubRepos);
     return;
   }
 
