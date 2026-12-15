@@ -13,16 +13,21 @@
 - `<article>`: Skills 카드와 GitHub API로 생성되는 개별 Project 카드처럼 독립적으로 재사용 가능한 콘텐츠 단위에 사용했습니다.
 - `<footer>`: 저작권 표기와 외부 GitHub 링크 등 페이지 하단 부가 정보를 분리했습니다.
 
-## 2. CSS 아키텍처 (변수 관리 & 레이아웃 선택 기준)
+## 2. CSS 아키텍처 (변수 관리 · 레이아웃 · 모바일 퍼스트 설계)
 - **CSS Custom Properties (`:root` & `[data-theme="dark"]`):**
   - **색상 변수:** `--bg-color`, `--surface-color`, `--text-color`, `--primary-color` 등을 정의하여 다크 모드 전환 시 속성값만 교체되도록 구성했습니다.
   - **타이포그래피 & 간격 변수:** `--font-sans`, `--font-size-base`, `--font-size-title`, `--line-height-base`, `--spacing-md`를 별도 변수로 분리해 전체 컴포넌트에서 일관된 글꼴 크기와 여백을 재사용할 수 있도록 설계했습니다.
 - **Flexbox vs CSS Grid 선택 기준:**
   - **Flexbox (`nav`, `hero__buttons`, `footer__content`):** 로고와 메뉴를 좌우 양 끝(`justify-content: space-between`)으로 정렬하거나 버튼을 한 줄(1차원)로 배치할 때 사용했습니다.
   - **CSS Grid (`skills__grid`, `projects__grid`):** 카드 목록을 화면 너비에 맞춰 행과 열(2차원)로 자동 줄바꿈 배치하기 위해 `repeat(auto-fit, minmax(260px, 1fr))`를 적용했습니다.
+- **모바일 퍼스트(Mobile-First) 채택 이유와 장점:**
+  - 작은 모바일 뷰포트의 단순한 1열 레이아웃과 핵심 콘텐츠를 기본 스타일로 먼저 정의한 뒤, `@media (min-width: 768px)` 및 `1024px` 미디어 쿼리로 태블릿·데스크톱 다열 그리드를 점진적으로 확장(Progressive Enhancement)했습니다.
+  - 모바일 환경에서 불필요한 데스크톱 레이아웃 덮어쓰기(CSS Override)를 줄여 코드 유지보수성을 높이고 초기 렌더링 성능을 최적화할 수 있습니다.
 
 ## 3. JavaScript 이벤트 설계 및 상태 관리 패턴
-- **`addEventListener` 기반 이벤트 등록:** HTML 마크업에 인라인 `onclick` 속성을 쓰지 않고 JS에서 `addEventListener`로 이벤트를 분리 등록했습니다. 이를 통해 HTML 구조와 동작 로직의 결합도를 낮추어 유지보수성을 높이고, 동적으로 생성되는 요소(재시도 버튼 등)의 이벤트 제어를 일관되게 처리했습니다.
+- **`addEventListener` 및 이벤트 위임(Event Delegation) 구조:**
+  - HTML 마크업에 인라인 `onclick` 속성을 배제하고 JS에서 `addEventListener`로 이벤트를 분리 등록해 구조와 동작의 결합도를 낮췄습니다.
+  - 공통 상위 부모 요소인 `#nav-menu`와 `#projects-status`에 단 하나의 리스너를 등록하고 `event.target.closest()`로 하위 대상을 판별하는 **이벤트 위임**을 적용했습니다. 이를 통해 메뉴 항목 개수 증가나 API 에러 시 동적으로 재생성되는 `#retry-btn`에 대해 매번 리스너를 재등록하는 메모리 낭비와 중복 바인딩을 방지했습니다.
 - **중앙 집중식 `STATE` 객체 패턴:**
   - `STATE` 객체(`theme`, `isMenuOpen`, `repos`, `isLoading`, `error`)에 애플리케이션 상태를 하나로 묶어 관리하고, 상태 변경 후 전용 렌더링 함수(`renderTheme`, `renderMenu`, `renderProjects`)만 호출하도록 단일 방향 데이터 흐름을 구현했습니다.
   - **GitHub API 데이터 가공 파이프라인:** `fetch`로 받아온 저장소 배열에서 `.filter((repo) => !repo.fork)`로 원본 저장소만 1차 선별한 뒤, `.map(...)`으로 HTML 카드 마크업을 생성해 관심사를 분리했습니다.
