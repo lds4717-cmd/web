@@ -166,7 +166,7 @@ const fetchGitHubRepos = async () => {
 
 fetchGitHubRepos();
 
-// 6. Contact 폼 실시간 및 제출 유효성 검증
+// 6. Contact 폼 개별 실시간 검증 및 제출 시 전체 유효성 검증
 const contactForm = document.querySelector("#contact-form");
 const nameInput = document.querySelector("#name");
 const emailInput = document.querySelector("#email");
@@ -177,44 +177,66 @@ const emailError = document.querySelector("#email-error");
 const messageError = document.querySelector("#message-error");
 const formSuccess = document.querySelector("#form-success");
 
-const validateForm = () => {
-  let isValid = true;
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// 개별 필드 검사 함수들
+const validateName = () => {
   if (nameInput.value.trim() === "") {
     nameError.textContent = "이름을 입력해 주세요.";
-    isValid = false;
-  } else {
-    nameError.textContent = "";
+    return false;
   }
-
-  if (emailInput.value.trim() === "") {
-    emailError.textContent = "이메일을 입력해 주세요.";
-    isValid = false;
-  } else if (!emailRegex.test(emailInput.value.trim())) {
-    emailError.textContent = "올바른 이메일 형식이 아닙니다.";
-    isValid = false;
-  } else {
-    emailError.textContent = "";
-  }
-
-  if (messageInput.value.trim() === "") {
-    messageError.textContent = "메시지를 입력해 주세요.";
-    isValid = false;
-  } else {
-    messageError.textContent = "";
-  }
-
-  return isValid;
+  nameError.textContent = "";
+  return true;
 };
 
-[nameInput, emailInput, messageInput].forEach((input) => {
-  input.addEventListener("input", () => {
-    formSuccess.textContent = "";
-    validateForm();
-  });
+const validateEmail = () => {
+  const value = emailInput.value.trim();
+  if (value === "") {
+    emailError.textContent = "이메일을 입력해 주세요.";
+    return false;
+  }
+  if (!emailRegex.test(value)) {
+    emailError.textContent = "올바른 이메일 형식이 아닙니다.";
+    return false;
+  }
+  emailError.textContent = "";
+  return true;
+};
+
+const validateMessage = () => {
+  if (messageInput.value.trim() === "") {
+    messageError.textContent = "메시지를 입력해 주세요.";
+    return false;
+  }
+  messageError.textContent = "";
+  return true;
+};
+
+// 제출 시 전체 검사 함수
+const validateForm = () => {
+  const isNameValid = validateName();
+  const isEmailValid = validateEmail();
+  const isMessageValid = validateMessage();
+  return isNameValid && isEmailValid && isMessageValid;
+};
+
+// 각 칸에 입력할 때는 해당 칸만 검사
+nameInput.addEventListener("input", () => {
+  formSuccess.textContent = "";
+  validateName();
 });
 
+emailInput.addEventListener("input", () => {
+  formSuccess.textContent = "";
+  validateEmail();
+});
+
+messageInput.addEventListener("input", () => {
+  formSuccess.textContent = "";
+  validateMessage();
+});
+
+// 전송 버튼 클릭 시에만 전체 검사
 contactForm.addEventListener("submit", (event) => {
   event.preventDefault();
   if (validateForm()) {
